@@ -170,6 +170,29 @@ Online checkout creates a Razorpay order and returns its id in `payment.referenc
 
 `POST /uploads` (signed in), multipart field `file`. PNG, JPEG, WebP or PDF up to 5 MB, detected by content. Returns `{url}` pointing at `GET /uploads/{name}`.
 
+`POST /uploads?private=true` stores the file privately and returns a URL for `GET /uploads/private/{name}`. Only the uploader and staff with a Find Professionals permission can open it. Contractor documents, verification evidence and dispute evidence must be private uploads made by the caller.
+
+## Find Professionals
+
+This module has its own endpoints and is excluded from `/snapshot` and the CRUD collections. Types are in `shared/professionals/types.ts`.
+
+- `GET /professionals` (optional auth) returns `ProSnapshot`: contractors, documents, specialisations, service areas, projects, media, verification log, reviews, review checks, moderation records and enquiries. Guests receive published records only. Private fields are blanked for callers who may not see them.
+- `POST /professionals/actions` runs one command, `{ "type": "...", ...fields }`, and returns `{id}` (plus `number` and `count` for `enquiry.create`). Every command is written to the audit log.
+
+| Caller | Commands |
+|---|---|
+| Contractor (own business) | `contractor.save`, `contractor.submit`, `document.add`, `document.remove`, `project.save`, `project.remove`, `review.reply`, `review.dispute`, `enquiry.update`, `enquiry.quote` |
+| Guest, customer or contractor | `enquiry.create` (up to 4 verified contractors) |
+| Customer or contractor | `enquiry.respond`, `review.redeem`, `review.submit`, `review.withdraw` |
+| `professionals` | `contractor.decide`, `document.decide`, `enquiry.update`, `enquiry.quote` |
+| `project_verification` | `verification.log`, `verification.advance`, `verification.invite` |
+| `review_moderation` | `review.moderate`, `dispute.resolve` |
+| `sponsorship` (admin only) | `sponsor.set` |
+
+Verification stages run `submitted` → `documentation_review` → `customer_contact_pending` → `site_verification_pending` → `verified`, and any open stage can move to `rejected`. `site_verification_pending` needs a confirming call. `verified` also needs a verified contractor, consent to publish, a site visit with evidence and at least one photo. Calls and site visits recorded before a rejection do not count. A later call that withdraws consent unpublishes the project.
+
+Ratings are not stored. Clients derive them from published reviews of verified projects, and no command sets them.
+
 ## Assistant
 
 `POST /assistant` with `{message, state}` returns `AssistantReply`. `engine` is `openai` when the model chose products, otherwise `rules`.

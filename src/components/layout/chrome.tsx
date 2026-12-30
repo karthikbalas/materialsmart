@@ -15,7 +15,7 @@ export function Toaster() {
 
 export function DemoBanner() {
   if (!isDemo) return null;
-  return <div className="border-b border-amber-200 bg-mc-yellowSoft text-xs text-amber-950"><div className="container-wide flex flex-wrap items-center justify-center gap-x-3 gap-y-0.5 py-1.5 text-center"><span className="flex items-center gap-1.5"><FlaskConical size={13} className="shrink-0" /><span><b>Demo store</b> with sample data.<span className="hidden sm:inline"> Products, prices, stock and orders are illustrative.</span> No real payments.</span></span><button className="font-semibold underline" onClick={() => { resetDemo(); ['mc.cart', 'mc.compare', 'mc.chat'].forEach(k => localStorage.removeItem(k)); location.reload(); }}>Reset demo</button></div></div>;
+  return <div className="border-b border-amber-200 bg-mc-yellowSoft text-xs text-amber-950"><div className="container-wide flex flex-wrap items-center justify-center gap-x-3 gap-y-0.5 py-1.5 text-center"><span className="flex items-center gap-1.5"><FlaskConical size={13} className="shrink-0" /><span><b>Demo store</b> with sample data.<span className="hidden sm:inline"> Products, prices, stock and orders are illustrative.</span> No real payments.</span></span><button className="font-semibold underline" onClick={() => { resetDemo(); ['mc.cart', 'mc.compare', 'mc.pro.compare', 'mc.chat'].forEach(k => localStorage.removeItem(k)); location.reload(); }}>Reset demo</button></div></div>;
 }
 
 export function ShopChrome() {

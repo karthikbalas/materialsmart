@@ -66,6 +66,16 @@ const at = p => until(p => location.pathname.startsWith(p), p, `url ${p}`);
 const shot = async n => { if (!SHOTS) return; fs.mkdirSync(SHOTS, { recursive: true }); await sleep(700); fs.writeFileSync(path.join(SHOTS, `${n}.jpg`), Buffer.from((await send('Page.captureScreenshot', { format: 'jpeg', quality: 70 })).data, 'base64')); };
 const login = async (who, dest) => { await ev(() => localStorage.removeItem('mc.demo.session')); await go('/login'); await click(who); await at(dest); await settle(); };
 
+const fillAll = async o => { for (const [k, v] of Object.entries(o)) await fill(`[name=${k}]`, v); };
+const tick = sel => until(s => { const el = document.querySelector(s); el?.click(); return !!el; }, sel, sel);
+const attach = () => until(async () => {
+  const el = (document.querySelector('dialog[open]') || document).querySelector('input[type=file]'); if (!el) return false;
+  const d = new DataTransfer(); d.items.add(new File([await (await fetch('/images/pros/villa-1.jpg')).blob()], 'evidence.jpg', { type: 'image/jpeg' }));
+  el.files = d.files; el.dispatchEvent(new Event('change', { bubbles: true })); return true;
+}, null, 'file input');
+const row = t => until(t => { const b = [...document.querySelectorAll('tbody tr')].find(r => r.innerText.includes(t))?.querySelector('button'); b?.click(); return !!b; }, t, `row "${t}"`);
+const twice = async t => { await click(t); await click(t); };
+
 const failures = [];
 const step = async (name, fn) => {
   const before = errors.length;
@@ -108,14 +118,72 @@ try {
   for (const p of ['/categories', '/planner', '/bulk-orders', '/quote?product=p1&qty=100', '/help', '/contact', '/about', '/policies/returns', '/register?as=supplier']) await visit(p);
   for (const p of ['', '/profile', '/addresses', '/orders', '/wishlist', '/projects', '/quotes', '/support']) await visit('/account' + p);
   await step('order detail', async () => { await go('/account/orders'); await until(() => { const a = document.querySelector('a[href^="/account/orders/"]'); a?.click(); return !!a; }, null, 'order link'); await at('/account/orders/'); await settle(); await see('Total'); await shot('order'); });
+  await step('professionals directory', async () => {
+    await go('/professionals'); await see('Demonstration data'); await see('all verified by MaterialsCart'); await shot('pro-directory');
+    await click('Interior'); await until(() => location.search.includes('cat=interior'), null, 'category filter');
+    await go('/professionals?loc=Peelamedu'); await see('Contractors serving Peelamedu');
+    await go('/professionals?loc=Zzzz'); await see('No contractors match');
+    await go('/professionals'); if (await ev(() => document.body.innerText.includes('Not verified yet'))) throw new Error('unverified contractor shown by default');
+    await go('/professionals?all=1'); await see('Not verified yet');
+  });
+  await step('contractor profile and project', async () => {
+    await go('/professionals'); await until(() => { const a = [...document.querySelectorAll('#results h3 a')][0]; a?.click(); return !!a; }, null, 'contractor'); await until(() => /^\/professionals\/[a-z-]+$/.test(location.pathname), null, 'profile'); await settle(); await see('Customer reviews'); await shot('pro-profile');
+    await go('/professionals/projects'); await until(() => { const a = [...document.querySelectorAll('article h3 a')][0]; a?.click(); return !!a; }, null, 'project'); await at('/professionals/projects/'); await settle(); await see('Materials and brands'); await shot('pro-project');
+  });
+  await step('compare contractors and send enquiry', async () => {
+    await go('/professionals'); await ev(() => [...document.querySelectorAll('button[aria-label^="Compare "]')].filter(window.__t.vis).filter((b, i, a) => a.findIndex(x => x.ariaLabel === b.ariaLabel) === i).slice(-2).forEach((b, i) => setTimeout(() => b.click(), i * 150))); await see('2 of 4 contractors');
+    await go('/professionals/compare'); await see('After-service'); await shot('pro-compare');
+    await click('Request quotation from'); await at('/professionals/request'); await settle(); await fill('select[name=budget]', '25-50'); await fill('textarea[name=message]', 'Two-bedroom house on a corner plot, plans are ready.');
+    await ev(() => document.querySelector('input[name=consentShare]').click()); await shot('pro-request'); await click('Send'); await see('Enquiry sent');
+  });
+  await step('customer redeems code and reviews', async () => {
+    await go('/account/professionals?code=DEMK2345AB'); await see('Enquiries and quotations'); await shot('pro-account'); await click('Link project'); await see('Project linked'); await until(() => [...document.querySelectorAll('button')].filter(b => b.textContent === 'Write a review').length === 2, null, 'two reviewable projects');
+    await click('Write a review'); await ev(() => document.querySelectorAll('dialog[open] input[type=radio][value="5"]').forEach(r => r.click())); await sleep(200);
+    await fill('dialog[open] textarea', 'They finished on time and fixed two small leaks after handover.'); await ev(() => document.querySelector('dialog[open] input[type=checkbox]').click()); await shot('pro-review'); await click('Submit review'); await see('Our team checks each review');
+  });
+  await step('customer blocked from contractor dashboard', async () => { await go('/contractor'); await see('You need a contractor account'); });
   await step('customer blocked from admin', async () => { await go('/admin'); await see("don't have access"); });
+
+  await step('contractor login', async () => { await login('Contractor', '/account'); await go('/contractor'); await see('Customer rating'); }); await shot('contractor');
+  for (const p of ['enquiries', 'projects', 'reviews', 'profile', 'documents']) { await visit('/contractor/' + p); await shot('contractor-' + p); }
+  await step('contractor replies to a review', async () => { await go('/contractor/reviews'); await click('Respond publicly'); await fill('dialog[open] textarea', 'Thank you. It was a pleasure to build your home.'); await click('Publish response'); await see('Thank you. It was a pleasure'); });
+  await step('contractor sends a quotation', async () => { await go('/contractor/enquiries'); await click('Send quotation'); await fill('[name=amount]', '1750000'); await click('Send quotation'); await see('Quotation sent'); });
+  await step('contractor adds a project', async () => {
+    await go('/contractor/projects'); await click('Add project');
+    await fillAll({ title: 'Garden studio and store room', kind: 'residential|Independent house', completedOn: '2025-05-10', description: 'A single-room studio with a covered sit-out.', locality: 'Hidden Nagar', siteAddress: '12 Private Lane, Sulur', customerName: 'Meena Selvam', customerPhone: '9811111111' });
+    await tick('[name=contactConsent]'); await attach(); await see('Photographs (1 of 12)'); await click('Add material'); await fill('[aria-label="Material 1"]', 'Cement'); await fill('[aria-label="Brand 1"]', 'TestBrand');
+    await click('Submit for verification'); await see('Project submitted for verification');
+  });
+  await size(390, 844); for (const p of ['', '/enquiries', '/projects', '/reviews', '/profile']) await visit('/contractor' + p); await size(1366);
+  await step('contractor blocked from admin', async () => { await go('/admin/project-verification'); await see("don't have access"); });
 
   await step('supplier login', () => login('Supplier', '/supplier')); await shot('supplier');
   for (const p of ['orders', 'deliveries', 'products', 'discounts', 'quotations', 'reports', 'payments', 'verification', 'settings']) await visit('/supplier/' + p);
   await step('supplier accepts order', async () => { await go('/supplier/orders'); await shot('supplier-orders'); await click('Accept'); await sleep(800); });
 
   await step('admin login', () => login('Admin', '/admin')); await shot('admin');
-  for (const p of ['orders', 'deliveries', 'quotations', 'customers', 'suppliers', 'products', 'categories', 'inventory', 'payments', 'commissions', 'coupons', 'support', 'team']) await visit('/admin/' + p);
+  for (const p of ['orders', 'deliveries', 'quotations', 'customers', 'suppliers', 'products', 'categories', 'inventory', 'payments', 'commissions', 'coupons', 'support', 'team', 'contractors', 'project-verification', 'contractor-reviews', 'contractor-enquiries']) await visit('/admin/' + p);
+
+  await step('admin reviews contractor project', async () => { await go('/admin/project-verification'); await shot('admin-projects'); await click('Review'); await see('Verification record'); await shot('admin-project'); });
+  await step('admin verifies and publishes a project', async () => {
+    await go('/admin/project-verification'); await row('Garden studio'); await twice('Move to documentation review'); await twice('Move to customer contact pending');
+    await tick('dialog[open] input[type=checkbox]'); await fill('dialog[open] [name=note]', 'Customer confirmed the work.'); await click('Save call record'); await twice('Move to site verification pending');
+    await fill('dialog[open] [name=note]', 'Checked on site.'); await click('Save site check'); await see('Attach at least one photograph'); await attach(); await see('evidence.jpg'); await click('Save site check');
+    await click('Verify and publish'); await tick('dialog[open] input[type=checkbox]'); await click('Verify and publish'); await see('Customer review code');
+    const href = await ev(() => document.querySelector('dialog[open] a[href^="/professionals/projects/"]').getAttribute('href'));
+    await go(href); await see('TestBrand');
+    if (await ev(() => /Private Lane|9811111111|Meena|Hidden Nagar/.test(document.querySelector('main').innerText))) throw new Error('private project details published');
+  });
+  await step('admin resolves a dispute', async () => { await go('/admin/contractor-reviews'); await click('Disputed'); await click('Review'); await click('Dismiss dispute'); await fill('[name=resolution]', 'The review describes the variation fairly.'); await click('Dismiss dispute'); await see('Dispute resolved'); });
+  await step('admin publishes a review', async () => {
+    await go('/admin/contractor-reviews'); await until(() => { const b = [...document.querySelectorAll('tbody tr')].find(r => r.innerText.includes('two small leaks'))?.querySelector('button'); b?.click(); return !!b; }, null, 'pending review');
+    await see('Relationship checks'); await shot('admin-review'); await click('Publish review'); await click('Publish review'); await until(() => !document.querySelector('tbody')?.innerText.includes('two small leaks'), null, 'review published');
+  });
+  await step('admin opens contractor', async () => { await go('/admin/contractors'); await click('Review'); await see('Sponsored listing'); await shot('admin-contractor');
+    await click('Accept'); await click('Accept'); await twice('Verify contractor'); await see('Contractor verified');
+    await row('Irfan Infra'); await fill('[name=reference]', 'INV-100'); await click('Start sponsorship'); await see('Sponsorship saved');
+  });
+  await step('support staff have no contractor tools', async () => { await login('Support', '/admin'); await go('/admin/project-verification'); await see('Access restricted'); await login('Admin', '/admin'); });
 
   await step('support cannot suspend customers', async () => {
     await go('/admin/customers'); await see('Suspend');
@@ -124,9 +192,21 @@ try {
     await login('Admin', '/admin');
   });
 
-  for (const w of [390, 820, 1024]) {
+  await step('customer accepts a quotation', async () => { await login('Customer', '/account'); await go('/account/professionals'); await click('Accept'); await click('Accept quotation'); await see('Quotation accepted'); });
+  await size(390, 844); await visit('/account/professionals'); await size(1366);
+  await step('new contractor registers a business', async () => {
+    await ev(() => localStorage.removeItem('mc.demo.session')); await go('/register?as=contractor&next=/contractor');
+    await fillAll({ name: 'New Builder', email: 'new@example.com', phone: '9876501234', company: 'Madurai Test Builders', password: 'abcdefg1', confirm: 'abcdefg1' }); await click('Create account'); await at('/contractor'); await settle();
+    await fillAll({ about: 'We build small homes and extensions around Madurai and nearby towns.', address: '1 Main Road', pincode: '625001' });
+    await tick('fieldset input[type=checkbox]'); await fill('[aria-label="City to add"]', 'Madurai'); await click('Add'); await tick('form button[type=submit]'); await see('Business registered');
+    await go('/contractor/documents'); await attach(); await click('Submit for verification'); await see('Our team is reviewing your documents');
+    await go('/professionals/madurai-test-builders'); await see('Not verified yet');
+  });
+  await step('admin login again', () => login('Admin', '/admin'));
+
+  for (const w of [390, 820, 1024, 1280]) {
     await size(w, 844);
-    for (const p of ['/', '/products', '/product/dalmia-opc-53-cement', '/compare', '/planner', '/admin', '/admin/orders']) { await visit(p); if (w === 390) await shot('m' + (p.replace(/\W+/g, '-') || 'home')); }
+    for (const p of ['/', '/products', '/product/dalmia-opc-53-cement', '/compare', '/planner', '/professionals', '/professionals/ramesh-constructions', '/professionals/projects', '/professionals/projects/cp1', '/professionals/compare', '/professionals/request', '/admin', '/admin/orders', '/admin/project-verification']) { await visit(p); if (w === 390) await shot('m' + (p.replace(/\W+/g, '-') || 'home')); }
   }
   await size(390, 844);
   await step('mobile cart', async () => { await go('/'); await click('Add UltraTech OPC 53 Cement to cart'); await go('/cart'); await see('Order summary'); await shot('m-cart'); });

@@ -4,6 +4,8 @@ import { LOCATIONS, can, isStaff, type Permission } from '@shared/config';
 import type { CollectionName, Collections, Entity, Session, Snapshot, Supplier, User } from '@shared/types';
 import { applyDeliveryUpdate, applyOrderAction, nowIso, placeOrder, uid } from './engine';
 import { DEMO_PASSWORD, buildSeed } from './seed';
+import { createMockPro } from './professionals';
+import type { ProSnapshot } from '@shared/professionals';
 
 const DB_KEY = 'mc.demo.db.v2', SESSION_KEY = 'mc.demo.session', CRED_KEY = 'mc.demo.cred';
 
@@ -86,7 +88,7 @@ function authorize(db: Snapshot, u: User | null, c: CollectionName, op: 'create'
   deny();
 }
 
-export function createMockApi(kv: KV, opts: { latency?: number; assistant?: MaterialsCartApi['assistant'] } = {}): MaterialsCartApi & { reset(): void; peek(): Snapshot } {
+export function createMockApi(kv: KV, opts: { latency?: number; assistant?: MaterialsCartApi['assistant'] } = {}): MaterialsCartApi & { reset(): void; peek(): Snapshot; peekPro(): ProSnapshot } {
   let cache: Snapshot | null = null;
   const load = (): Snapshot => {
     if (cache) return cache;
@@ -118,12 +120,21 @@ export function createMockApi(kv: KV, opts: { latency?: number; assistant?: Mate
     const t = Date.now(); while (attempts.length && attempts[0] < t - 60000) attempts.shift();
     if (attempts.length >= 8) throw new ApiError('Too many attempts. Please wait a minute.', 429, 'RATE_LIMITED');
   };
+  const pro = createMockPro(kv, () => current());
   const coll = (db: Snapshot, c: CollectionName) => db[c] as unknown as Rec[];
 
   return {
     mode: 'mock',
     peek: load,
-    reset() { kv.removeItem(DB_KEY); kv.removeItem(SESSION_KEY); kv.removeItem(CRED_KEY); cache = null; },
+    peekPro: pro.peek,
+    async professionals() { await wait(); return pro.snapshot(); },
+    async professionalAction(a) { await wait(); return structuredClone(pro.act(a)); },
+    async privateFile(url) {
+      need(load());
+      if (!url.startsWith('data:image/') && !url.startsWith('/images/')) throw new ApiError('Demo mode keeps the file name only, so this document has no contents to open.', 404);
+      return (await fetch(url)).blob();
+    },
+    reset() { kv.removeItem(DB_KEY); kv.removeItem(SESSION_KEY); kv.removeItem(CRED_KEY); cache = null; pro.reset(); },
     async snapshot() { await wait(); return structuredClone(scopeSnapshot(load(), current())); },
     create: (c, data) => tx(db => {
       authorize(db, current(db), c, 'create', undefined, data as Record<string, unknown>);

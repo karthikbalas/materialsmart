@@ -1,10 +1,11 @@
 'use client';
 import { Suspense, useState, type ReactNode } from 'react';
 import Link from 'next/link';
-import { Boxes, CreditCard, FileText, FolderTree, IndianRupee, LayoutDashboard, LifeBuoy, Package, Percent, ShieldCheck, ShoppingCart, Store, Ticket, Truck, Users } from 'lucide-react';
+import { Boxes, ClipboardCheck, CreditCard, FileText, FolderTree, HardHat, IndianRupee, LayoutDashboard, LifeBuoy, MessagesSquare, Package, Percent, ShieldCheck, ShoppingCart, Star, Store, Ticket, Truck, Users } from 'lucide-react';
 import { can } from '@shared/config';
 import { isRevenue, label } from '@shared/orders';
 import { useStore } from '@/state/store';
+import { usePro } from '@/state/professionals';
 import { Empty, Loading, PageHeader, Panel, Stat, StatusBadge } from '@/components/ui';
 import { Guard } from '@/components/orders/shared';
 import { date, inr, inrShort, num } from '@/lib/format';
@@ -18,9 +19,19 @@ import { QuotationManager } from './quotations';
 import { Customers, Suppliers, Support, Team, isCustomer } from './admin-people';
 import { Categories, Products } from './admin-catalog';
 import { Commissions, Coupons, Payments } from './admin-finance';
+import { ContractorEnquiries, ContractorReviews, Contractors, ProjectVerifications } from './admin-professionals';
+import type { ProSnapshot } from '@shared/professionals';
+
+const proQueue = (pro: ProSnapshot) => ({
+  contractors: pro.contractors.filter(c => c.status === 'pending').length,
+  projects: pro.constructionProjects.filter(p => p.stage !== 'verified' && p.stage !== 'rejected').length,
+  reviews: pro.customerReviews.filter(r => r.status === 'pending').length,
+  disputes: pro.reviewModerations.filter(m => m.kind === 'dispute' && m.status === 'open').length,
+});
 
 function Analytics() {
   const { db, user } = useStore();
+  const pros = proQueue(usePro().pro);
   const today = useToday();
   const [range, setRange] = useState<Range>({ from: '', to: '' });
   const [metric, setMetric] = useState('gross');
@@ -37,6 +48,9 @@ function Analytics() {
     { href: '/admin/orders', perm: 'orders' as const, text: 'Orders awaiting acceptance', n: db.orders.filter(o => o.status === 'placed').length },
     { href: '/admin/orders', perm: 'orders' as const, text: 'Open return requests', n: db.orders.filter(o => o.status === 'return_requested').length },
     { href: '/admin/support', perm: 'support' as const, text: 'Unresolved support tickets', n: db.tickets.filter(x => x.status !== 'resolved').length },
+    { href: '/admin/contractors', perm: 'professionals' as const, text: 'Contractors awaiting verification', n: pros.contractors },
+    { href: '/admin/project-verification', perm: 'project_verification' as const, text: 'Contractor projects to verify', n: pros.projects },
+    { href: '/admin/contractor-reviews', perm: 'review_moderation' as const, text: 'Contractor reviews and disputes', n: pros.reviews + pros.disputes },
   ].filter(q => q.n && can(user?.role, q.perm));
 
   return <>
@@ -72,6 +86,8 @@ function Analytics() {
 
 function useSections(): Section[] {
   const { db } = useStore();
+  const { pro } = usePro();
+  const pros = proQueue(pro);
   return [
     { id: 'analytics', label: 'Overview', icon: LayoutDashboard, perm: 'analytics', view: () => <Analytics /> },
     { id: 'orders', label: 'Orders', icon: ShoppingCart, perm: 'orders', count: db.orders.filter(o => o.status === 'placed' || o.status === 'return_requested').length, view: () => <OrderManager /> },
@@ -79,6 +95,10 @@ function useSections(): Section[] {
     { id: 'quotations', label: 'Quotations', icon: FileText, perm: 'quotations', view: () => <QuotationManager /> },
     { id: 'customers', label: 'Customers', icon: Users, perm: 'customers', view: () => <Customers /> },
     { id: 'suppliers', label: 'Suppliers', icon: Store, perm: 'suppliers', count: db.suppliers.filter(s => s.status === 'pending').length, view: () => <Suppliers /> },
+    { id: 'contractors', label: 'Contractors', icon: HardHat, perm: 'professionals', count: pros.contractors, view: () => <Contractors /> },
+    { id: 'project-verification', label: 'Project verification', icon: ClipboardCheck, perm: 'project_verification', count: pros.projects, view: () => <ProjectVerifications /> },
+    { id: 'contractor-reviews', label: 'Contractor reviews', icon: Star, perm: 'review_moderation', count: pros.reviews + pros.disputes, view: () => <ContractorReviews /> },
+    { id: 'contractor-enquiries', label: 'Contractor enquiries', icon: MessagesSquare, perm: 'professionals', view: () => <ContractorEnquiries /> },
     { id: 'products', label: 'Products', icon: Package, perm: 'catalogue', view: () => <Products /> },
     { id: 'categories', label: 'Categories', icon: FolderTree, perm: 'catalogue', view: () => <Categories /> },
     { id: 'inventory', label: 'Inventory', icon: Boxes, perm: 'inventory', view: () => <Suspense fallback={<Loading />}><InventoryManager /></Suspense> },

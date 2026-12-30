@@ -35,13 +35,13 @@ Password for all accounts: `Demo@1234`
 | ops | ops@demo.materialscart.test | 9000000005 |
 | support | support@demo.materialscart.test | 9000000006 |
 
-Coupons: `BUILD5`, `KOVAI500`, `BULK10K`, `DIRECT8`. The seed mirrors the frontend mock catalogue (61 products, 100 offers, 9 suppliers, sample orders). Seeded online payments are marked `gateway: "demo"`.
+Coupons: `BUILD5`, `KOVAI500`, `BULK10K`, `DIRECT8`. The seed mirrors the frontend mock catalogue (61 products, 100 offers, 9 suppliers, sample orders). Seeded online payments are marked `gateway: "demo"`. Find Professionals has no seed data and starts empty.
 
 ## Layout
 
-`com.materialscart`: `auth`, `security`, `data` (snapshot and CRUD), `catalog`, `order`, `payment`, `upload`, `assistant`, `common`.
+`com.materialscart`: `auth`, `security`, `data` (snapshot and CRUD), `catalog`, `order`, `payment`, `professionals`, `upload`, `assistant`, `common`.
 
-Migrations: `db/migration/V1__schema.sql` (schema plus roles, permissions, locations, units) and `db/seed/V2__seed.sql` (dev only). Start future migrations at V3.
+Migrations: `db/migration/V1__schema.sql` (schema plus roles, permissions, locations, units), `db/seed/V2__seed.sql` (dev only) and `db/migration/V3__professionals.sql` (Find Professionals tables, permissions and cities). Start future migrations at V4.
 
 ## Implemented
 
@@ -52,6 +52,7 @@ Migrations: `db/migration/V1__schema.sql` (schema plus roles, permissions, locat
 - Razorpay order creation, signature verification, idempotent webhooks, automatic refunds and expiry of unpaid orders.
 - OTP with hashed codes and attempt limits.
 - Redis-backed rate limiting and catalogue cache, secure uploads, CORS, audit log, OpenAPI, health checks.
+- Find Professionals: contractor onboarding, project verification workflow, verified reviews, moderation, disputes, enquiries, sponsorship and private uploads for documents and evidence.
 - Assistant with the same rules as `shared/assistant.ts` and optional OpenAI product selection.
 
 ## Known gaps and deviations
@@ -62,7 +63,8 @@ Migrations: `db/migration/V1__schema.sql` (schema plus roles, permissions, locat
 - **SMS.** Only a generic HTTP relay is included; there is no direct MSG91 or Twilio adapter.
 - **Account recovery.** No password reset, email verification or proof of phone ownership at registration or on phone change.
 - **Notifications.** No email, SMS or push notifications for orders, quotes or tickets.
-- **Uploads** live on local disk, are readable by anyone holding the random URL (including supplier documents), and are never garbage-collected.
+- **Uploads** live on local disk and are never garbage-collected. Public uploads, including supplier documents and photos of unpublished projects, are readable by anyone holding the random URL. EXIF location data is not stripped from photos.
+- **Find Professionals.** `/professionals` is unpaginated and filtered in the browser, so a national rollout will need server-side search. Staff pass review invite codes to customers by hand. Fraud checks are simple signals for moderators. Sponsorship payments are recorded by reference only. The rules in `ProfessionalsService` and `ProfessionalsView` mirror `src/services/mock/professionals/engine.ts` and must be kept in sync by hand.
 - **Scale.** `/snapshot` is unpaginated, and catalogue search and the assistant load the live catalogue into memory. This suits thousands of products, not hundreds of thousands.
 - **Coupons.** All active coupon codes are visible in the public snapshot because the client validates them. Usage is not restored after cancellation.
 - **Refunds.** Automatic Razorpay refunds are attempted once. Failures stay `initiated` for manual handling. COD refunds are manual.

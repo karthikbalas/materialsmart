@@ -2,6 +2,7 @@ import type {
   AssistantReply, AssistantState, CheckoutInput, CheckoutResult, CollectionName, Collections,
   Delivery, DeliveryUpdate, Payment, NewEntity, Order, OrderAction, RegisterInput, Session, Snapshot,
 } from './types';
+import type { ProAction, ProResult, ProSnapshot } from './professionals/types';
 
 export class ApiError extends Error {
   constructor(message: string, public status = 400, public code = 'BAD_REQUEST') { super(message); this.name = 'ApiError'; }
@@ -24,7 +25,10 @@ export class ApiError extends Error {
  *  checkout            POST   /checkout                     CheckoutInput -> CheckoutResult
  *  orderAction         POST   /orders/{id}/actions          OrderAction -> Order
  *  updateDelivery      PATCH  /deliveries/{id}/status       DeliveryUpdate -> Delivery
- *  upload              POST   /uploads                      multipart "file" -> {url}
+ *  upload              POST   /uploads                      multipart "file" -> {url}; ?private=true restricts reading to the uploader and reviewers
+ *  privateFile         GET    <private upload url>          -> file bytes (bearer token required)
+ *  professionals       GET    /professionals                -> ProSnapshot (scoped to caller; guests get published records only)
+ *  professionalAction  POST   /professionals/actions        ProAction -> ProResult
  *  assistant           POST   /assistant                    {message,state} -> AssistantReply
  * Errors: {status, code, message}
  */
@@ -43,7 +47,10 @@ export interface MaterialsCartApi {
   checkout(input: CheckoutInput): Promise<CheckoutResult>;
   orderAction(orderId: string, action: OrderAction): Promise<Order>;
   updateDelivery(deliveryId: string, update: DeliveryUpdate): Promise<Delivery>;
-  upload(file: Blob, name: string): Promise<{ url: string }>;
+  upload(file: Blob, name: string, opts?: { private?: boolean }): Promise<{ url: string }>;
+  privateFile(url: string): Promise<Blob>;
+  professionals(): Promise<ProSnapshot>;
+  professionalAction(action: ProAction): Promise<ProResult>;
   assistant(message: string, state: AssistantState): Promise<AssistantReply>;
   /** Live mode only: completes an online payment created at checkout. */
   payOnline?(payment: Payment, customer: { name: string; email: string; phone: string }): Promise<Payment>;

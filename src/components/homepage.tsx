@@ -2,7 +2,7 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { useState } from 'react';
-import { ArrowRight, BadgeCheck, Calculator, Check, ClipboardList, Handshake, Headphones, LayoutGrid, ShieldCheck, Sparkles, Truck, Warehouse } from 'lucide-react';
+import { ArrowRight, BadgeCheck, Calculator, Check, ClipboardList, Handshake, HardHat, Headphones, LayoutGrid, ShieldCheck, Sparkles, Truck, Warehouse } from 'lucide-react';
 import { ASSISTANT_PROMPTS } from '@shared/assistant';
 import { categoryHref, toListing, type Listing } from '@shared/catalog';
 import { useStore } from '@/state/store';
@@ -88,6 +88,19 @@ export default function Homepage() {
       <Heading eyebrow="Popular choices" title="Trending Products" href="/products" cta="View all products" />
       {trending.length ? <ProductGrid items={trending} /> : <Empty title="No trending products right now" action={<ButtonLink href="/products">Browse catalogue</ButtonLink>} />}
     </div></section>
+
+    <section className="container-wide pt-12">
+      <div className="grid overflow-hidden rounded-3xl bg-mc-ink text-white md:grid-cols-[1.1fr_1fr]">
+        <div className="p-7 sm:p-10">
+          <p className="flex items-center gap-2 text-sm font-bold text-mc-yellow"><HardHat size={17} aria-hidden />Find Professionals</p>
+          <h2 className="mt-3 text-2xl font-extrabold tracking-tight sm:text-3xl">Need someone to build it?</h2>
+          <p className="mt-2 max-w-md text-sm leading-6 text-neutral-300">See contractors’ finished projects, read reviews from verified customers and request quotations.</p>
+          <div className="mt-5 flex flex-wrap gap-2">{[['residential', 'Residential'], ['commercial', 'Commercial'], ['renovation', 'Renovation'], ['interior', 'Interior']].map(([id, l]) => <Link key={id} href={`/professionals?cat=${id}`} className="rounded-full border border-white/30 px-3.5 py-1.5 text-sm font-medium hover:border-white">{l}</Link>)}</div>
+          <ButtonLink href="/professionals" size="lg" className="mt-6">Find a contractor<ArrowRight size={18} /></ButtonLink>
+        </div>
+        <Img src="/images/pros/villa-1.jpg" alt="Finished modern house" sizes="(max-width:768px) 100vw, 50vw" className="min-h-56" />
+      </div>
+    </section>
 
     <section className="container-wide py-12">
       <Heading eyebrow="Built on trust" title="Why Choose MaterialsCart?" />

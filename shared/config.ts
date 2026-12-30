@@ -33,11 +33,11 @@ export const COD_LIMIT = 50000;
 export const EXPRESS_MULTIPLIER = 1.5;
 export const RETURN_WINDOW_DAYS = 7;
 
-export type Permission = 'customers' | 'suppliers' | 'verification' | 'catalogue' | 'inventory' | 'orders' | 'payments' | 'coupons' | 'commissions' | 'deliveries' | 'analytics' | 'support' | 'quotations' | 'team';
-const ALL: Permission[] = ['customers', 'suppliers', 'verification', 'catalogue', 'inventory', 'orders', 'payments', 'coupons', 'commissions', 'deliveries', 'analytics', 'support', 'quotations', 'team'];
+export type Permission = 'customers' | 'suppliers' | 'verification' | 'catalogue' | 'inventory' | 'orders' | 'payments' | 'coupons' | 'commissions' | 'deliveries' | 'analytics' | 'support' | 'quotations' | 'team' | 'professionals' | 'project_verification' | 'review_moderation' | 'sponsorship';
+const ALL: Permission[] = ['customers', 'suppliers', 'verification', 'catalogue', 'inventory', 'orders', 'payments', 'coupons', 'commissions', 'deliveries', 'analytics', 'support', 'quotations', 'team', 'professionals', 'project_verification', 'review_moderation', 'sponsorship'];
 export const ROLE_PERMISSIONS: Record<Role, Permission[]> = {
   admin: ALL,
-  ops: ['catalogue', 'inventory', 'orders', 'deliveries', 'quotations', 'analytics'],
+  ops: ['catalogue', 'inventory', 'orders', 'deliveries', 'quotations', 'analytics', 'professionals', 'project_verification', 'review_moderation'],
   support: ['support', 'customers', 'orders'],
   customer: [], contractor: [], supplier: [],
 };

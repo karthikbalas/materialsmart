@@ -97,6 +97,154 @@ class ApiIntegrationTest {
                 + ",\"addressId\":\"a1\",\"deliverySpeed\":\"standard\",\"scheduledDate\":\"\",\"method\":\"" + method + "\"}";
     }
 
+    String privateUpload(String token) throws Exception {
+        String body = "--b\r\nContent-Disposition: form-data; name=\"file\"; filename=\"x.pdf\"\r\nContent-Type: application/pdf\r\n\r\n%PDF-1.4 test\r\n--b--\r\n";
+        var res = http.send(HttpRequest.newBuilder(URI.create("http://localhost:" + port + "/api/v1/uploads?private=true")).header("Authorization", "Bearer " + token)
+                .header("Content-Type", "multipart/form-data; boundary=b").POST(HttpRequest.BodyPublishers.ofString(body)).build(), HttpResponse.BodyHandlers.ofString());
+        assertEquals(200, res.statusCode(), res.body());
+        return M.readTree(res.body()).path("url").asText();
+    }
+
+    int fileStatus(String url, String token) throws Exception {
+        var b = HttpRequest.newBuilder(URI.create(url));
+        if (token != null) b.header("Authorization", "Bearer " + token);
+        return http.send(b.build(), HttpResponse.BodyHandlers.ofString()).statusCode();
+    }
+
+    JsonNode act(int expected, String token, String json) throws Exception { return call(expected, "POST", "/professionals/actions", token, json.replace('\'', '"')); }
+
+    JsonNode pros(String token) throws Exception { return call(200, "GET", "/professionals", token, null); }
+
+    @Test
+    void professionals() throws Exception {
+        // A fresh contractor each run, so the test can be repeated on the same database.
+        long n = System.nanoTime() % 100000000L;
+        String co = call(200, "POST", "/auth/register", null, "{\"name\":\"Ramesh\",\"email\":\"c" + n + "@x.in\",\"phone\":\"7" + String.format("%09d", n) + "\",\"password\":\"password1\",\"role\":\"contractor\",\"company\":\"Test Builders\"}").path("token").asText();
+        String cu = login("customer"), ad = login("admin"), op = login("ops"), sp = login("support");
+        assertEquals(11, pros(null).size());
+
+        // register and verify the business
+        String biz = "{'type':'contractor.save','data':{'businessName':'Test Builders','ownerName':'Ramesh','about':'We build independent houses across Coimbatore and nearby towns.','cover':'/images/pros/villa-1.jpg','businessType':'proprietorship','establishedYear':2010,'teamSize':12,"
+                + "'city':'Coimbatore','state':'Tamil Nadu','pincode':'641004','budgetMin':1000000,'budgetMax':9000000,'address':'12 Private Street','gstin':'','email':'biz@x.in','phone':'9000000002','showPhone':false,"
+                + "'specialisations':[{'category':'residential','services':['Structural work']}],'areas':[{'state':'Tamil Nadu','city':'Coimbatore','locality':''}]}}";
+        act(401, null, biz);
+        act(403, cu, biz);
+        act(400, co, biz.replace("'state':'Tamil Nadu','pincode'", "'state':'Kerala','pincode'"));
+        String cid = act(200, co, biz).path("id").asText();
+        assertNull(find(pros(null).path("contractors"), cid), "drafts are private");
+        act(400, co, "{'type':'contractor.submit'}");
+        act(400, co, "{'type':'document.add','kind':'gst','name':'GST','url':'https://example.com/a.pdf'}");
+        String file = privateUpload(co);
+        assertEquals(401, fileStatus(file, null));
+        assertEquals(404, fileStatus(file, cu));
+        assertEquals(404, fileStatus(file, sp));
+        assertEquals(404, fileStatus(file.replace("/private", ""), co));
+        assertEquals(200, fileStatus(file, co));
+        assertEquals(200, fileStatus(file, op));
+        String doc = act(200, co, "{'type':'document.add','kind':'gst','name':'GST','url':'" + file + "'}").path("id").asText();
+        act(200, co, "{'type':'contractor.submit'}");
+        String enquiry = "{'type':'enquiry.create','contractorIds':['" + cid + "'],'data':{'name':'Priya','phone':'9000000001','email':'p@x.in','category':'residential','city':'Coimbatore','state':'Tamil Nadu','locality':'','areaSqft':1200,'budget':2500000,'startBy':'2090-01-01','message':'Two-bedroom house on a corner plot.','consentShare':true}}";
+        act(400, cu, enquiry);
+        act(403, co, "{'type':'contractor.decide','id':'" + cid + "','decision':'verified','note':''}");
+        act(403, sp, "{'type':'contractor.decide','id':'" + cid + "','decision':'verified','note':''}");
+        act(400, op, "{'type':'contractor.decide','id':'" + cid + "','decision':'verified','note':''}");
+        act(200, op, "{'type':'document.decide','id':'" + doc + "','status':'accepted','note':''}");
+        act(200, op, "{'type':'contractor.decide','id':'" + cid + "','decision':'verified','note':''}");
+        act(403, co, biz.replace("2010", "1990"));
+        JsonNode pub = find(pros(null).path("contractors"), cid);
+        for (String k : new String[]{"address", "gstin", "email", "phone", "verificationNote"}) assertEquals("", pub.path(k).asText(), k);
+        assertTrue(pub.path("userId").isNull());
+        assertFalse(pub.has("createdBy"));
+
+        // project verification
+        String project = "{'type':'project.save','data':{'title':'Courtyard house','description':'A two-storey courtyard house for a family.','category':'residential','projectType':'Villa','city':'Coimbatore','state':'Tamil Nadu','locality':'Vadavalli','builtUpSqft':2100,'floors':2,'approxCost':5200000,'durationMonths':11,'completedOn':'2025-01-10',"
+                + "'siteAddress':'7 Secret Lane','customerName':'Priya Venkatesh','customerPhone':'9000000001','customerEmail':'','materials':[{'name':'Cement','brand':'UltraTech'},{'name':'Steel','brand':'JSW'}],'media':[{'url':'/images/pros/villa-1.jpg','caption':''}],'contactConsent':true}}";
+        act(400, co, project.replace("/images/pros/villa-1.jpg", "https://tracker.example/a.jpg"));
+        act(400, co, project.replace("9000000001", "9000000002"));
+        String pid = act(200, co, project).path("id").asText();
+        String to = "{'type':'verification.advance','projectId':'" + pid + "','note':'','contractorNote':'','to':'";
+        act(403, co, to + "documentation_review'}");
+        act(400, op, to + "verified'}");
+        act(200, op, to + "documentation_review'}");
+        act(200, op, to + "customer_contact_pending'}");
+        act(400, op, to + "site_verification_pending'}");
+        String callLog = "{'type':'verification.log','projectId':'" + pid + "','kind':'call','note':'Spoke to the owner','evidence':[],'call':{'outcome':'confirmed','spokeTo':'Priya','consentPublish':true,'consentLocality':false}}";
+        act(200, op, callLog);
+        // Consent given before a rejection does not carry over to the resubmitted project.
+        act(200, op, to.replace("'contractorNote':''", "'contractorNote':'Please correct the details.'") + "rejected'}");
+        act(200, co, project.replace("'type'", "'id':'" + pid + "','type'"));
+        act(200, op, to + "documentation_review'}");
+        act(200, op, to + "customer_contact_pending'}");
+        act(400, op, to + "site_verification_pending'}");
+        act(200, op, callLog);
+        act(200, op, to + "site_verification_pending'}");
+        act(400, op, to + "verified'}");
+        act(200, op, "{'type':'verification.log','projectId':'" + pid + "','kind':'site_visit','note':'Matches the photographs','evidence':[{'name':'site.pdf','url':'" + privateUpload(op) + "'}]}");
+        act(200, op, to + "verified','verifiedMaterials':[0]}");
+        JsonNode p = find(pros(null).path("constructionProjects"), pid);
+        for (String k : new String[]{"siteAddress", "customerName", "customerPhone", "inviteCode", "locality"}) assertEquals("", p.path(k).asText(), k);
+        assertEquals(1, p.path("materials").size());
+        assertEquals("", find(pros(co).path("constructionProjects"), pid).path("inviteCode").asText());
+        for (JsonNode v : pros(co).path("projectVerifications")) assertEquals("", v.path("note").asText());
+        assertEquals(0, pros(null).path("projectVerifications").size());
+
+        // verified review
+        String code = find(pros(op).path("constructionProjects"), pid).path("inviteCode").asText();
+        String review = "{'type':'review.submit','projectId':'" + pid + "','data':{'ratings':{'quality':5,'timeline':4,'budget':4,'communication':5,'afterService':4},'text':'Good workmanship and they handled two small defects quickly.','consentPublish':true,'consentName':true}}";
+        act(403, cu, review);
+        act(403, co, "{'type':'review.redeem','code':'" + code + "'}");
+        act(404, cu, "{'type':'review.redeem','code':'AAAAAAAAAA'}");
+        act(200, cu, "{'type':'review.redeem','code':'" + code + "'}");
+        act(400, cu, review.replace("'quality':5", "'quality':6"));
+        String rid = act(200, cu, review).path("id").asText();
+        act(409, cu, review);
+        assertNull(find(pros(null).path("customerReviews"), rid), "pending reviews are private");
+        assertNull(find(pros(co).path("customerReviews"), rid));
+        String publish = "{'type':'review.moderate','id':'" + rid + "','decision':'publish','reason':'','details':''}";
+        act(403, co, publish);
+        act(403, sp, publish);
+        act(200, op, publish);
+        JsonNode r = find(pros(null).path("customerReviews"), rid);
+        assertEquals("Priya V.", r.path("displayName").asText());
+        assertEquals("", r.path("userId").asText());
+        assertEquals(4, r.path("ratings").path("afterService").asInt());
+        act(400, co, "{'type':'review.reply','id':'" + rid + "','text':'Call the owner on 90000 00001'}");
+        act(200, co, "{'type':'review.reply','id':'" + rid + "','text':'Thank you for the kind words.'}");
+        String dispute = "{'type':'review.dispute','id':'" + rid + "','reason':'other','details':'We would like this rating to be higher.','evidence':[]}";
+        String did = act(200, co, dispute).path("id").asText();
+        act(409, co, dispute);
+        assertNotNull(find(pros(null).path("customerReviews"), rid), "disputed reviews stay public");
+        act(200, op, "{'type':'dispute.resolve','id':'" + did + "','outcome':'dismissed','resolution':'A low score is not a policy breach.'}");
+        act(400, co, "{'type':'project.remove','id':'" + pid + "'}");
+
+        // sponsorship is admin only
+        String sponsor = "{'type':'sponsor.set','contractorId':'" + cid + "','until':'2090-01-01','reference':'INV-1'}";
+        act(403, op, sponsor);
+        act(200, ad, sponsor);
+        pub = find(pros(null).path("contractors"), cid);
+        assertEquals("2090-01-01", pub.path("sponsoredUntil").asText());
+        assertEquals("", pub.path("sponsorReference").asText());
+
+        // enquiries
+        JsonNode e = act(200, cu, enquiry);
+        assertTrue(e.path("number").asText().startsWith("CE"));
+        act(409, cu, enquiry);
+        act(200, null, enquiry.replace("9000000001", "9811111111"));
+        String eid = e.path("id").asText();
+        assertEquals(0, pros(null).path("contractorEnquiries").size());
+        assertNotNull(find(pros(cu).path("contractorEnquiries"), eid));
+        assertEquals(2, pros(co).path("contractorEnquiries").size());
+        act(400, cu, "{'type':'enquiry.respond','id':'" + eid + "','decision':'accepted'}");
+        act(200, co, "{'type':'enquiry.quote','id':'" + eid + "','amount':2600000,'durationMonths':8,'validUntil':'2090-01-01','note':'Turnkey'}");
+        act(200, cu, "{'type':'enquiry.respond','id':'" + eid + "','decision':'accepted'}");
+
+        // withdrawing consent unpublishes the project and its review
+        act(200, op, callLog.replace("'consentPublish':true", "'consentPublish':false"));
+        assertNull(find(pros(null).path("constructionProjects"), pid));
+        assertNull(find(pros(null).path("customerReviews"), rid));
+        act(400, ad, "{'type':'rating.set','id':'" + rid + "'}");
+    }
+
     @Test
     void endToEnd() throws Exception {
         call(200, "GET", "/actuator/health", null, null);

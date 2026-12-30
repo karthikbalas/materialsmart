@@ -2,7 +2,7 @@
 import { useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { FileText, HardHat, Heart, LayoutDashboard, LifeBuoy, LogOut, MapPin, Package, UserRound } from 'lucide-react';
+import { FileText, HardHat, Heart, LayoutDashboard, LifeBuoy, LogOut, MapPin, Package, UserRound, UserSearch } from 'lucide-react';
 import { label } from '@shared/orders';
 import { Guard } from '@/components/orders/shared';
 import { Card, Page } from '@/components/ui';
@@ -14,6 +14,7 @@ const NAV = [
   { href: '/account/orders', label: 'Orders', icon: Package },
   { href: '/account/projects', label: 'Projects', icon: HardHat },
   { href: '/account/quotes', label: 'Quotes', icon: FileText },
+  { href: '/account/professionals', label: 'Contractors', icon: UserSearch },
   { href: '/account/wishlist', label: 'Wishlist', icon: Heart },
   { href: '/account/addresses', label: 'Addresses', icon: MapPin },
   { href: '/account/profile', label: 'Profile', icon: UserRound },

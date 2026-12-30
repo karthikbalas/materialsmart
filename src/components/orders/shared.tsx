@@ -19,7 +19,7 @@ export function Guard({ roles, children, as }: { roles?: Role[]; children: React
   const path = usePathname();
   if (!ready) return <Page><Loading /></Page>;
   if (loadError) return <Page><ErrorState message={loadError} retry={refresh} /></Page>;
-  if (!user) return <Page><Card><Empty icon={Lock} title="Please sign in" text="Sign in to your MaterialsCart account to continue." action={<ButtonLink href={`/login?next=${encodeURIComponent(path)}${as ? `&as=${as}` : ''}`}>Sign in</ButtonLink>} /></Card></Page>;
+  if (!user) return <Page><Card><Empty icon={Lock} title="Please sign in" text="Sign in to your MaterialsCart account to continue." action={<ButtonLink href={`/login?next=${encodeURIComponent(path + window.location.search)}${as ? `&as=${as}` : ''}`}>Sign in</ButtonLink>} /></Card></Page>;
   if (roles && !roles.includes(user.role)) return <Page><Card><Empty icon={Lock} title="You don't have access to this area" text={`You are signed in as ${user.email} (${user.role}).`} action={<div className="flex gap-2"><ButtonLink href="/" variant="outline">Go home</ButtonLink><Button onClick={logout}>Sign out</Button></div>} /></Card></Page>;
   return <>{children}</>;
 }

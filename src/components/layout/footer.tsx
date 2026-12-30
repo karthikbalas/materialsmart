@@ -4,9 +4,9 @@ import { env } from '@/lib/env';
 import { Logo } from './logo';
 
 const COLS: [string, [string, string][]][] = [
-  ['Company', [['/about', 'About MaterialsCart'], ['/products', 'All products'], ['/planner', 'Project planner'], ['/assistant', 'AI assistant']]],
+  ['Company', [['/about', 'About MaterialsCart'], ['/products', 'All products'], ['/professionals', 'Find Professionals'], ['/planner', 'Project planner'], ['/assistant', 'AI assistant']]],
   ['Customer service', [['/help', 'Help centre'], ['/contact', 'Contact us'], ['/account/orders', 'Track your order'], ['/quote', 'Request a quote']]],
-  ['Partners', [['/register?as=supplier', 'Supplier registration'], ['/register?as=contractor', 'Contractor registration'], ['/bulk-orders', 'Bulk orders'], ['/login?as=supplier', 'Supplier login']]],
+  ['Partners', [['/register?as=supplier', 'Supplier registration'], ['/contractor', 'List your contracting business'], ['/bulk-orders', 'Bulk orders'], ['/login?as=supplier', 'Supplier login']]],
   ['Policies', [['/policies/terms', 'Terms of use'], ['/policies/privacy', 'Privacy policy'], ['/policies/shipping', 'Shipping & delivery'], ['/policies/returns', 'Returns & refunds']]],
 ];
 const SOCIAL: [keyof typeof env.social, string, string][] = [

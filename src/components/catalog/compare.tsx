@@ -17,7 +17,7 @@ function useCompared() {
 
 export function CompareTray() {
   const items = useCompared(); const { setCompare, toggleCompare } = useStore(); const path = usePathname();
-  if (!items.length || ['/compare', '/cart', '/checkout', '/assistant', '/login'].includes(path)) return null;
+  if (!items.length || ['/compare', '/cart', '/checkout', '/assistant', '/login'].includes(path) || path.startsWith('/professionals')) return null;
   return <div className="rise fixed inset-x-3 bottom-20 z-20 mx-auto flex max-w-xl items-center gap-3 rounded-2xl bg-mc-ink p-2.5 pl-4 text-white shadow-2xl md:bottom-5">
     <div className="flex -space-x-2">{items.map(l => <button key={l.product.id} onClick={() => toggleCompare(l.product.id)} title={`Remove ${l.product.name}`} aria-label={`Remove ${l.product.name} from comparison`} className="group relative"><Img src={l.product.images[0]} alt="" sizes="40px" className="h-10 w-10 rounded-lg ring-2 ring-mc-ink" /><X size={14} className="absolute inset-0 m-auto hidden text-white group-hover:block" /></button>)}</div>
     <p className="flex-1 text-sm font-semibold">{items.length}/4 selected</p>

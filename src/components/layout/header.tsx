@@ -2,7 +2,7 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { ChevronDown, GitCompareArrows, Headphones, Heart, Home, LayoutGrid, LogOut, MapPin, Menu, Package, ShoppingCart, Sparkles, Truck, UserRound, X } from 'lucide-react';
+import { ChevronDown, GitCompareArrows, HardHat, Headphones, Heart, Home, LayoutGrid, LogOut, MapPin, Menu, Package, ShoppingCart, Sparkles, Truck, UserRound, X } from 'lucide-react';
 import { categoryHref } from '@shared/catalog';
 import { LOCATIONS, getLocation, homeFor, isStaff } from '@shared/config';
 import type { Category } from '@shared/types';
@@ -62,6 +62,7 @@ export function Header() {
   const more = top.filter(c => !NAV.some(n => n.group === c.group));
   const accountLinks = user ? [
     ...(isStaff(user.role) || user.role === 'supplier' ? [{ href: homeFor(user.role), label: user.role === 'supplier' ? 'Supplier portal' : 'Admin dashboard', icon: LayoutGrid }] : []),
+    ...(user.role === 'contractor' ? [{ href: '/contractor', label: 'Contractor dashboard', icon: HardHat }] : []),
     { href: '/account', label: 'My account', icon: UserRound }, { href: '/account/orders', label: 'My orders', icon: Package }, { href: '/account/wishlist', label: 'Wishlist', icon: Heart },
   ] : [];
   const close = () => setMenu(false);
@@ -81,6 +82,7 @@ export function Header() {
         <Logo />
         <div className="mx-auto hidden max-w-2xl flex-1 md:block"><SearchBox /></div>
         <div className="ml-auto flex items-center gap-1 text-[13px] font-semibold sm:gap-3 md:ml-0">
+          <Link href="/professionals" className="hidden items-center gap-2 whitespace-nowrap rounded-lg p-2 hover:bg-mc-mist xl:flex"><HardHat size={20} />Find Professionals</Link>
           <Link href="/help" className="hidden items-center gap-2 rounded-lg p-2 hover:bg-mc-mist lg:flex"><Headphones size={20} />Help</Link>
           <div className="hidden sm:block"><Dropdown align="right" label="Account menu" className="flex items-center gap-2 rounded-lg p-2 hover:bg-mc-mist" trigger={<><UserRound size={20} /><span className="max-w-28 truncate">{user ? user.name.split(' ')[0] : 'Account'}</span><ChevronDown size={13} /></>}>
             {user ? <>{accountLinks.map(l => <Link key={l.href} href={l.href} className={item}><l.icon size={16} />{l.label}</Link>)}<button onClick={logout} className={item}><LogOut size={16} />Sign out</button></>
@@ -106,7 +108,7 @@ export function Header() {
           <Dropdown align="right" className="flex items-center gap-1 rounded-lg px-2 py-2 hover:bg-mc-mist" trigger={<>More<ChevronDown size={13} className="text-mc-steel" /></>}>
             {more.map(c => <Link key={c.id} href={categoryHref(db, c)} className={cx(item, 'font-bold')}>{c.name}</Link>)}
             <div className="my-1 border-t border-black/[.06]" />
-            <Link href="/bulk-orders" className={item}>Bulk orders</Link><Link href="/quote" className={item}>Request a quote</Link><Link href="/planner" className={item}>Project planner</Link><Link href="/compare" className={item}>Compare products</Link>
+            <Link href="/professionals" className={item}>Find Professionals</Link><Link href="/bulk-orders" className={item}>Bulk orders</Link><Link href="/quote" className={item}>Request a quote</Link><Link href="/planner" className={item}>Project planner</Link><Link href="/compare" className={item}>Compare products</Link>
           </Dropdown>
           <button onClick={() => openAi()} className="ml-auto hidden items-center gap-1.5 whitespace-nowrap rounded-lg px-2 py-2 hover:bg-mc-yellowSoft min-[1360px]:flex"><Sparkles size={15} className="text-mc-amberText" />AI Assistant</button>
         </div>
@@ -117,6 +119,7 @@ export function Header() {
       <div className="flex items-center justify-between border-b border-black/[.07] p-4"><Logo /><IconButton label="Close menu" onClick={close}><X size={20} /></IconButton></div>
       <nav aria-label="Mobile" className="flex-1 overflow-y-auto p-3 text-sm font-medium" onClick={e => { if ((e.target as HTMLElement).closest('a')) close(); }}>
         {user ? accountLinks.map(l => <Link key={l.href} href={l.href} className={item}><l.icon size={17} />{l.label}</Link>) : <Link href="/login" className="yellow-button mb-2 block rounded-xl p-3 text-center font-semibold">Sign in / Register</Link>}
+        <Link href="/professionals" className={cx(item, 'font-bold')}><HardHat size={17} />Find Professionals</Link>
         <p className="px-3 pb-1 pt-4 text-xs font-bold uppercase tracking-wider text-mc-muted">Shop by category</p>
         {top.map(c => <Link key={c.id} href={categoryHref(db, c)} className={item}><Img src={c.image} alt="" sizes="32px" className="h-8 w-8 rounded-lg" />{c.name}</Link>)}
         <p className="px-3 pb-1 pt-4 text-xs font-bold uppercase tracking-wider text-mc-muted">More</p>

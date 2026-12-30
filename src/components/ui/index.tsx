@@ -41,6 +41,7 @@ const STATUS_TONE: Record<string, string> = {
   delivered: 'green', paid: 'green', verified: 'green', active: 'green', resolved: 'green', accepted: 'blue', completed: 'green', settled: 'green', approved: 'green',
   placed: 'amber', pending: 'amber', open: 'amber', return_requested: 'amber', initiated: 'amber', scheduled: 'grey', draft: 'grey', high: 'red',
   packed: 'blue', dispatched: 'blue', in_transit: 'blue', assigned: 'blue', quoted: 'blue', in_progress: 'blue', processing: 'blue', partially_refunded: 'amber',
+  submitted: 'amber', documentation_review: 'blue', customer_contact_pending: 'blue', site_verification_pending: 'blue', published: 'green', new: 'amber', contacted: 'blue', upheld: 'green', removed: 'red',
   rejected: 'red', cancelled: 'red', failed: 'red', suspended: 'red', declined: 'red',
 };
 export const Badge = ({ tone = 'grey', children }: { tone?: string; children: ReactNode }) => <span className={cx('inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-semibold ring-1 ring-inset', TONES[tone])}>{children}</span>;

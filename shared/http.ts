@@ -48,7 +48,18 @@ export function createHttpApi(baseUrl: string, tokens: TokenStore, sheet?: Payme
     checkout: i => req('POST', '/checkout', i),
     orderAction: (id, a) => req('POST', `/orders/${id}/actions`, a),
     updateDelivery: (id, u) => req('PATCH', `/deliveries/${id}/status`, u),
-    upload: (file, name) => { const f = new FormData(); f.append('file', file, name); return req('POST', '/uploads', f); },
+    upload: (file, name, opts) => { const f = new FormData(); f.append('file', file, name); return req('POST', `/uploads${opts?.private ? '?private=true' : ''}`, f); },
+    privateFile: async url => {
+      // Rebuild the address from the file name so the token only ever goes to our own API.
+      const name = /\/uploads\/private\/([0-9a-f]{32}\.[a-z]{3,4})$/.exec(url)?.[1];
+      if (!name) throw new ApiError('This file cannot be opened.', 400);
+      const t = tokens.get();
+      const res = await fetch(`${base}/uploads/private/${name}`, { headers: t ? { Authorization: `Bearer ${t}` } : {} }).catch(() => { throw new ApiError('Cannot reach the MaterialsCart server.', 0, 'NETWORK'); });
+      if (!res.ok) throw new ApiError(res.status === 403 || res.status === 401 ? 'You do not have access to this file.' : 'This file could not be opened.', res.status);
+      return res.blob();
+    },
+    professionals: () => req('GET', '/professionals'),
+    professionalAction: a => req('POST', '/professionals/actions', a),
     assistant: (message, state) => req('POST', '/assistant', { message, state }),
     payOnline: sheet && (async (payment, customer) => {
       const cfg = await req<GatewayConfig>('GET', '/payments/config');

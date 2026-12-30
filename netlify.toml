@@ -1,8 +1,12 @@
 # Netlify build settings for the Next.js frontend. These override the settings in the Netlify UI.
-# Netlify enables its Next.js runtime automatically when this build command is set.
 [build]
   command = "npm run build"
   publish = ".next"
 
 [build.environment]
   NODE_VERSION = "22"
+
+# Required: without this runtime Netlify serves the raw .next folder and "/" returns 404.
+# It is declared explicitly because Netlify did not enable it automatically for this project.
+[[plugins]]
+  package = "@netlify/plugin-nextjs"

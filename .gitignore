@@ -6,6 +6,7 @@ build/
 dist/
 coverage/
 .vercel/
+.netlify/
 *.tsbuildinfo
 next-env.d.ts
 npm-debug.log*

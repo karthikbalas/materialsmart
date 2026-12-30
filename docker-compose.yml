@@ -1,0 +1,100 @@
+# Local stack: docker compose up --build
+# Defaults run the backend in the "dev" profile with demo data. See docs/DEPLOYMENT.md before production use.
+name: materialscart
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${DB_NAME:-materialscart}
+      POSTGRES_USER: ${DB_USER:-materialscart}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-materialscart}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    ports:
+      - "127.0.0.1:${DB_HOST_PORT:-5432}:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--save", "", "--appendonly", "no", "--maxmemory", "128mb", "--maxmemory-policy", "volatile-lru"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  backend:
+    build: ./backend
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    environment:
+      SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-dev}
+      DB_URL: jdbc:postgresql://postgres:5432/${DB_NAME:-materialscart}
+      DB_USER: ${DB_USER:-materialscart}
+      DB_PASSWORD: ${DB_PASSWORD:-materialscart}
+      REDIS_HOST: redis
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:3000}
+      PUBLIC_API_BASE_URL: ${PUBLIC_API_BASE_URL:-http://localhost:8080}
+      FORWARD_HEADERS_STRATEGY: ${FORWARD_HEADERS_STRATEGY:-none}
+      UPLOAD_DIR: /data/uploads
+      # Bare keys are passed through only when set on the host or in .env
+      JWT_SECRET:
+      JWT_TTL_MINUTES:
+      API_DOCS_ENABLED:
+      RAZORPAY_KEY_ID:
+      RAZORPAY_KEY_SECRET:
+      RAZORPAY_WEBHOOK_SECRET:
+      SMS_WEBHOOK_URL:
+      SMS_API_KEY:
+      SMS_SENDER_ID:
+      OPENAI_API_KEY:
+      OPENAI_MODEL:
+      OPENAI_BASE_URL:
+      ADMIN_EMAIL:
+      ADMIN_PHONE:
+      ADMIN_PASSWORD:
+    volumes:
+      - uploads:/data/uploads
+    ports:
+      - "${BACKEND_BIND:-127.0.0.1}:8080:8080"
+
+  frontend:
+    build:
+      context: .
+      args:
+        # Separate variable so a copied .env.example (mock) does not disconnect the stack
+        NEXT_PUBLIC_API_MODE: ${COMPOSE_API_MODE:-live}
+        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:8080/api/v1}
+        NEXT_PUBLIC_SITE_URL: ${NEXT_PUBLIC_SITE_URL:-http://localhost:3000}
+        NEXT_PUBLIC_CONTACT_EMAIL: ${NEXT_PUBLIC_CONTACT_EMAIL:-}
+        NEXT_PUBLIC_CONTACT_PHONE: ${NEXT_PUBLIC_CONTACT_PHONE:-}
+        NEXT_PUBLIC_FACEBOOK_URL: ${NEXT_PUBLIC_FACEBOOK_URL:-}
+        NEXT_PUBLIC_INSTAGRAM_URL: ${NEXT_PUBLIC_INSTAGRAM_URL:-}
+        NEXT_PUBLIC_LINKEDIN_URL: ${NEXT_PUBLIC_LINKEDIN_URL:-}
+        NEXT_PUBLIC_YOUTUBE_URL: ${NEXT_PUBLIC_YOUTUBE_URL:-}
+    restart: unless-stopped
+    depends_on:
+      backend:
+        condition: service_healthy
+    environment:
+      API_INTERNAL_URL: http://backend:8080/api/v1
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      OPENAI_MODEL: ${OPENAI_MODEL:-gpt-4o-mini}
+      OPENAI_BASE_URL: ${OPENAI_BASE_URL:-https://api.openai.com/v1}
+    ports:
+      - "${FRONTEND_BIND:-127.0.0.1}:3000:3000"
+
+volumes:
+  pgdata:
+  uploads:

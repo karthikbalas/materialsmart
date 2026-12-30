@@ -1,0 +1,46 @@
+Photo credits for images used in the MaterialsCart demo store. Images were cropped and resized.
+
+hero.jpg: Unsplash License https://images.unsplash.com/photo-1504307651254-35680f356dfd
+hero-2.jpg: Unsplash License https://images.unsplash.com/photo-1541888946425-d81bb19240f5
+promo.jpg: Unsplash License https://images.unsplash.com/photo-1429497419816-9ca5cfb4571a
+truck.jpg: Unsplash License https://images.unsplash.com/photo-1601584115197-04ecc0da31d7
+plan.jpg: Unsplash License https://images.unsplash.com/photo-1503387762-592deb58ef4e
+plan-2.jpg: Unsplash License https://images.unsplash.com/photo-1581092160562-40aa08e78837
+cement.jpg: Portland Cement Bags.jpg by KVDP (Public domain) https://commons.wikimedia.org/wiki/File:Portland_Cement_Bags.jpg
+cement-2.jpg: Throwel in a bucket.JPG by Stanisław Skowron (Public domain) https://commons.wikimedia.org/wiki/File:Throwel_in_a_bucket.JPG
+rebar.jpg: "Reinforce Steel Bars" by KC Toh is licensed under CC BY 2.0. To view a copy of this license, visit https://creativecommons.org/licenses/by/2.0/. https://www.flickr.com/photos/36000391@N07/4433483933
+rebar-2.jpg: Unsplash License https://images.unsplash.com/photo-1541888946425-d81bb19240f5
+steel.jpg: Stahlträger (steel profile).jpg by Sastognuti (CC BY-SA 4.0) https://commons.wikimedia.org/wiki/File:Stahltr%C3%A4ger_(steel_profile).jpg
+steel-2.jpg: I-beam raw material at WP Welding 2.jpg by W.carter (CC0) https://commons.wikimedia.org/wiki/File:I-beam_raw_material_at_WP_Welding_2.jpg
+bricks.jpg: "India - Sights & Culture - Rural Brick Making Kiln 03" by mckaysavage is licensed under CC BY 2.0. To view a copy of this license, visit https://creativecommons.org/licenses/by/2.0/. https://www.flickr.com/photos/56796376@N00/4040765932
+bricks-2.jpg: 2 inch copper pipe firestops.jpg by Achim Hering (CC BY 3.0) https://commons.wikimedia.org/wiki/File:2_inch_copper_pipe_firestops.jpg
+blocks.jpg: Aquadrainpflaster.jpg by Michael Wolf (CC BY-SA 2.5) https://commons.wikimedia.org/wiki/File:Aquadrainpflaster.jpg
+blocks-2.jpg: 2 inch copper pipe firestops.jpg by Achim Hering (CC BY 3.0) https://commons.wikimedia.org/wiki/File:2_inch_copper_pipe_firestops.jpg
+aac.jpg: Siporex-bricks.jpg by Tumi-1983 (CC BY-SA 3.0) https://commons.wikimedia.org/wiki/File:Siporex-bricks.jpg
+aac-2.jpg: FischerGB.JPG by Horst (Public domain) https://commons.wikimedia.org/wiki/File:FischerGB.JPG
+sand.jpg: M2500 washed sand under stockpile conveyor (6238148120).jpg by Peter Craven (CC BY 2.0) https://commons.wikimedia.org/wiki/File:M2500_washed_sand_under_stockpile_conveyor_(6238148120).jpg
+sand-2.jpg: FEMA - 11691 - Photograph by Mark Wolfe taken on 10-13-2004 in Florida.jpg by Mark Wolfe (Public domain) https://commons.wikimedia.org/wiki/File:FEMA_-_11691_-_Photograph_by_Mark_Wolfe_taken_on_10-13-2004_in_Florida.jpg
+gravel.jpg: "Ivory Crush 2013" by USFWS Mountain Prairie is licensed under CC BY 2.0. To view a copy of this license, visit https://creativecommons.org/licenses/by/2.0/. https://www.flickr.com/photos/51986662@N05/10897593666
+gravel-2.jpg: Estonia sand stockpiles under conveyor (6256989788).jpg by Peter Craven (CC BY 2.0) https://commons.wikimedia.org/wiki/File:Estonia_sand_stockpiles_under_conveyor_(6256989788).jpg
+mixer.jpg: "concrete mixer truck" by billjacobus1 is licensed under CC BY 2.0. To view a copy of this license, visit https://creativecommons.org/licenses/by/2.0/. https://www.flickr.com/photos/67513462@N00/123644119
+mixer-2.jpg: "Concrete Mixer Trucks" by billjacobus1 is licensed under CC BY 2.0. To view a copy of this license, visit https://creativecommons.org/licenses/by/2.0/. https://www.flickr.com/photos/67513462@N00/135815561
+tiles.jpg: Unsplash License https://images.unsplash.com/photo-1604014237800-1c9102c219da
+tiles-2.jpg: Unsplash License https://images.unsplash.com/photo-1600607687939-ce8a6c25118c
+granite.jpg: Granit.jpg by Geheimnisträgerin (Public domain) https://commons.wikimedia.org/wiki/File:Granit.jpg
+granite-2.jpg: Fjaeregranitt1.JPG by Friman (CC BY-SA 3.0) https://commons.wikimedia.org/wiki/File:Fjaeregranitt1.JPG
+paint.jpg: "Open Soy Paint Cans" by UnitedSoybeanBoard is licensed under CC BY 2.0. To view a copy of this license, visit https://creativecommons.org/licenses/by/2.0/. https://www.flickr.com/photos/95352257@N06/10481741576
+paint-2.jpg: Unsplash License https://images.unsplash.com/photo-1562259949-e8e7689d7828
+pipes.jpg: Unsplash License https://images.unsplash.com/photo-1607472586893-edb57bdc0e39
+pipes-2.jpg: Unsplash License https://images.unsplash.com/photo-1558618666-fcd25c85cd64
+tap.jpg: Unsplash License https://images.unsplash.com/photo-1585704032915-c3400ca199e7
+tap-2.jpg: "running faucet" by Steve A Johnson is licensed under CC BY 2.0. To view a copy of this license, visit https://creativecommons.org/licenses/by/2.0/. https://www.flickr.com/photos/14529257@N03/6307672876
+toilet.jpg: Unsplash License https://images.unsplash.com/photo-1584622650111-993a426fbf0a
+toilet-2.jpg: Unsplash License https://images.unsplash.com/photo-1620626011761-996317b8d101
+wire.jpg: Unsplash License https://images.unsplash.com/photo-1621905251189-08b45d6a269e
+wire-2.jpg: Unsplash License https://images.unsplash.com/photo-1621905252507-b35492cc74b4
+breaker.jpg: Unsplash License https://images.unsplash.com/photo-1621905252507-b35492cc74b4
+breaker-2.jpg: Unsplash License https://images.unsplash.com/photo-1621905251189-08b45d6a269e
+chem.jpg: "Open Soy Paint Can" by UnitedSoybeanBoard is licensed under CC BY 2.0. To view a copy of this license, visit https://creativecommons.org/licenses/by/2.0/. https://www.flickr.com/photos/95352257@N06/10481755764
+chem-2.jpg: Unsplash License https://images.unsplash.com/photo-1562259949-e8e7689d7828
+tools.jpg: Unsplash License https://images.unsplash.com/photo-1504148455328-c376907d081c
+tools-2.jpg: "My studio" by Mauro Cateb is licensed under CC BY 2.0. To view a copy of this license, visit https://creativecommons.org/licenses/by/2.0/. https://www.flickr.com/photos/69102917@N06/9413679335
